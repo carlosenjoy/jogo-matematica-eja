@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Circuito Numérico — Desafio de Raciocínio Lógico e Matemática</title>
+<style>
+  :root{
+    --bg:#0e1116;
+    --bg-card:#171b23;
+    --bg-card-hover:#1e2430;
+    --border:#2a3140;
+    --text:#eef1f6;
+    --text-dim:#9aa4b6;
+    --accent:#f5b942;
+    --accent-dim:#8a6c2a;
+    --good:#3ddc97;
+    --bad:#ff6b6b;
+    --radius:14px;
+    font-size:18px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    min-height:100vh;
+    background:
+      radial-gradient(circle at 15% 10%, rgba(245,185,66,0.08), transparent 40%),
+      radial-gradient(circle at 85% 90%, rgba(61,220,151,0.06), transparent 40%),
+      var(--bg);
+    color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:24px 16px 60px;
+  }
+  .app{width:100%;max-width:880px;}
+  header.topbar{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:14px 20px;background:var(--bg-card);border:1px solid var(--border);
+    border-radius:var(--radius);margin-bottom:24px;flex-wrap:wrap;gap:10px;
+  }
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.5px;}
+  .brand .mark{
+    width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,var(--accent),#c98a1f);
+    display:flex;align-items:center;justify-content:center;color:#1a1305;font-weight:800;
+  }
+  .topbar-right{display:flex;align-items:center;gap:14px;}
+  #timer{font-variant-numeric:tabular-nums;font-weight:700;font-size:1.05rem;background:#0d1a14;color:var(--good);
+    border:1px solid #1f4a37;padding:6px 12px;border-radius:8px;min-width:78px;text-align:center;}
+  #timer.warn{color:var(--bad);border-color:#4a1f1f;background:#1a0d0d;}
+  .btn{
+    background:var(--bg-card);color:var(--text);border:1px solid var(--border);
+    padding:10px 16px;border-radius:10px;font-size:.95rem;cursor:pointer;font-weight:600;
+    transition:.15s;
+  }
+  .btn:hover{background:var(--bg-card-hover);border-color:var(--accent-dim);}
+  .btn-primary{background:var(--accent);color:#1a1305;border:none;}
+  .btn-primary:hover{background:#ffcb63;}
+  .btn:disabled{opacity:.35;cursor:not-allowed;}
+
+  .screen{display:none;animation:fade .25s ease;}
+  .screen.active{display:block;}
+  @keyframes fade{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+
+  .card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:28px;}
+
+  h1{font-size:1.7rem;margin:0 0 10px;}
+  h2{font-size:1.3rem;margin:0 0 6px;}
+  p.lead{color:var(--text-dim);line-height:1.5;font-size:1.02rem;}
+
+  .setup-row{display:flex;gap:12px;flex-wrap:wrap;margin:22px 0;}
+  .setup-row input{
+    flex:1;min-width:220px;background:#0d1119;border:1px solid var(--border);color:var(--text);
+    padding:12px 14px;border-radius:10px;font-size:1rem;
+  }
+  .toggle-row{display:flex;align-items:center;gap:10px;margin:16px 0;color:var(--text-dim);}
+  .toggle-row input{width:20px;height:20px;}
+
+  .phase-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px;margin-top:20px;}
+  .phase-card{
+    background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);
+    padding:22px 18px;cursor:pointer;transition:.15s;position:relative;
+  }
+  .phase-card:hover:not(.locked){transform:translateY(-3px);border-color:var(--accent-dim);background:var(--bg-card-hover);}
+  .phase-card.locked{opacity:.4;cursor:not-allowed;}
+  .phase-card.done{border-color:var(--good);}
+  .phase-num{color:var(--accent);font-weight:800;font-size:.85rem;letter-spacing:1px;text-transform:uppercase;}
+  .phase-title{font-size:1.15rem;font-weight:700;margin:8px 0 4px;}
+  .phase-sub{color:var(--text-dim);font-size:.88rem;}
+  .phase-badge{position:absolute;top:14px;right:14px;font-size:1.2rem;}
+
+  .progress-bar{height:8px;background:#0d1119;border-radius:6px;overflow:hidden;margin-bottom:22px;border:1px solid var(--border);}
+  .progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),#ffcb63);transition:width .3s;}
+
+  .q-meta{display:flex;justify-content:space-between;color:var(--text-dim);font-size:.85rem;margin-bottom:10px;text-transform:uppercase;letter-spacing:.5px;}
+  .question{font-size:1.4rem;font-weight:600;line-height:1.4;margin:6px 0 26px;}
+
+  .options{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  @media(max-width:560px){.options{grid-template-columns:1fr;}}
+  .opt{
+    background:#0d1119;border:1.5px solid var(--border);color:var(--text);
+    padding:18px;border-radius:12px;font-size:1.15rem;font-weight:600;cursor:pointer;text-align:left;
+    transition:.12s;
+  }
+  .opt:hover:not(:disabled){border-color:var(--accent);}
+  .opt.correct{border-color:var(--good);background:rgba(61,220,151,0.1);color:var(--good);}
+  .opt.wrong{border-color:var(--bad);background:rgba(255,107,107,0.1);color:var(--bad);}
+  .opt:disabled{cursor:default;}
+
+  .feedback{margin-top:20px;padding:16px 18px;border-radius:10px;font-size:1rem;display:none;line-height:1.5;}
+  .feedback.show{display:block;}
+  .feedback.ok{background:rgba(61,220,151,0.1);border:1px solid var(--good);color:var(--good);}
+  .feedback.no{background:rgba(255,107,107,0.1);border:1px solid var(--bad);color:var(--bad);}
+
+  .actions-right{display:flex;justify-content:flex-end;margin-top:24px;}
+
+  .score-hero{text-align:center;padding:20px 0 6px;}
+  .score-hero .num{font-size:3.4rem;font-weight:800;color:var(--accent);}
+  .score-hero .of{color:var(--text-dim);font-size:1.1rem;}
+  .msg-tier{font-size:1.1rem;margin:14px 0 4px;font-weight:600;}
+
+  .review-list{margin-top:20px;display:flex;flex-direction:column;gap:10px;}
+  .review-item{background:#0d1119;border:1px solid var(--border);border-radius:10px;padding:12px 16px;font-size:.95rem;color:var(--text-dim);}
+  .review-item b{color:var(--text);}
+
+  footer.center{display:flex;justify-content:center;gap:12px;margin-top:26px;}
+
+  .modal-backdrop{
+    display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);
+    align-items:center;justify-content:center;padding:20px;z-index:50;
+  }
+  .modal-backdrop.show{display:flex;}
+  .modal{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);max-width:560px;width:100%;padding:26px;max-height:82vh;overflow:auto;}
+  .modal h3{margin-top:0;}
+  .modal ul{padding-left:20px;line-height:1.7;color:var(--text-dim);}
+  .modal ul li b{color:var(--text);}
+  .modal-close{margin-top:16px;}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand"><div class="mark">Σ</div> CIRCUITO&nbsp;NUMÉRICO</div>
+    <div class="topbar-right">
+      <button class="btn" id="btnGuia">Guia do professor</button>
+      <div id="timer">90:00</div>
+    </div>
+  </header>
+
+  <!-- TELA 1: SETUP -->
+  <section class="screen active" id="screen-setup">
+    <div class="card">
+      <h1>Circuito Numérico</h1>
+      <p class="lead">Raciocínio lógico e as quatro operações aplicados a situações do dia a dia. Quatro fases, dificuldade progressiva. Jogue sozinho(a) ou em dupla.</p>
+      <div class="setup-row">
+        <input type="text" id="playerName" placeholder="Nome (ou nomes da dupla)">
+      </div>
+      <div class="toggle-row">
+        <input type="checkbox" id="timerToggle" checked>
+        <label for="timerToggle">Mostrar cronômetro de 90 minutos da aula</label>
+      </div>
+      <footer class="center" style="justify-content:flex-start;">
+        <button class="btn btn-primary" id="btnStart">Começar</button>
+      </footer>
+    </div>
+  </section>
+
+  <!-- TELA 2: MAPA DE FASES -->
+  <section class="screen" id="screen-map">
+    <div class="card">
+      <h2 id="mapGreeting">Boas-vindas</h2>
+      <p class="lead">Complete as fases em ordem. Cada fase tem 6 desafios.</p>
+      <div class="phase-grid" id="phaseGrid"></div>
+    </div>
+  </section>
+
+  <!-- TELA 3: QUESTÃO -->
+  <section class="screen" id="screen-question">
+    <div class="card">
+      <div class="q-meta">
+        <span id="qPhaseLabel">Fase 1 · Raciocínio lógico</span>
+        <span id="qCounter">Pergunta 1/6</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="qProgress" style="width:0%"></div></div>
+      <div class="question" id="qText">—</div>
+      <div class="options" id="qOptions"></div>
+      <div class="feedback" id="qFeedback"></div>
+      <div class="actions-right">
+        <button class="btn btn-primary" id="btnNext" disabled>Próxima</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TELA 4: FIM DE FASE -->
+  <section class="screen" id="screen-phase-end">
+    <div class="card">
+      <div class="score-hero">
+        <div class="num" id="phaseScoreNum">0</div>
+        <div class="of">acertos de 6</div>
+        <div class="msg-tier" id="phaseMsg"></div>
+      </div>
+      <footer class="center">
+        <button class="btn btn-primary" id="btnBackMap">Ver mapa de fases</button>
+      </footer>
+    </div>
+  </section>
+
+  <!-- TELA 5: FIM DE JOGO -->
+  <!-- fim-de-fase-marker -->
+  <section class="screen" id="screen-final">
+    <div class="card">
+      <div class="score-hero">
+        <div class="num" id="finalScoreNum">0</div>
+        <div class="of">acertos de 24</div>
+        <div class="msg-tier" id="finalMsg"></div>
+      </div>
+      <div class="review-list" id="reviewList"></div>
+      <footer class="center">
+        <button class="btn btn-primary" id="btnRestart">Jogar novamente</button>
+      </footer>
+    </div>
+  </section>
+
+</div>
+
+<div class="modal-backdrop" id="guiaModal">
+  <div class="modal">
+    <h3>Guia rápido — aula de 90 minutos</h3>
+    <ul>
+      <li><b>0–10 min:</b> abertura, formar duplas (se houver PCs suficientes) e explicar as regras.</li>
+      <li><b>10–70 min:</b> as 4 fases (≈15 min cada) — Raciocínio lógico → Adição/Subtração → Multiplicação/Divisão → Desafio final.</li>
+      <li><b>70–90 min:</b> correção coletiva dos erros mais comuns e fechamento.</li>
+      <li><b>Progressão pedagógica (Bloom):</b> Fase 1 trabalha Lembrar/Compreender (padrões); Fases 2–3, Aplicar (operações contextualizadas); Fase 4, Analisar/Avaliar (problemas de múltiplas etapas).</li>
+      <li><b>BNCC:</b> alinhado às competências de Matemática para EJA — números, operações e resolução de problemas do cotidiano (uso de dinheiro, tempo, medidas).</li>
+      <li><b>Uso:</b> não depende de internet nem de servidor — basta abrir o arquivo .html em cada computador ou projetar em dupla.</li>
+    </ul>
+    <button class="btn modal-close" id="btnCloseGuia">Fechar</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  const PHASES = [
+    {
+      id:0, title:"Raciocínio Lógico", subtitle:"Sequências e padrões", icon:"◆",
+      questions:[
+        {q:"Complete a sequência: 5, 10, 15, 20, ___", opts:["22","24","25","30"], correct:2, exp:"A sequência soma 5 a cada passo: 20 + 5 = 25."},
+        {q:"Complete a sequência: 2, 4, 6, 8, ___", opts:["9","10","12","16"], correct:1, exp:"A sequência soma 2 a cada passo: 8 + 2 = 10."},
+        {q:"Qual número não pertence ao grupo? 3, 6, 9, 10, 12", opts:["3","6","10","12"], correct:2, exp:"Todos os outros são múltiplos de 3; o 10 quebra o padrão."},
+        {q:"Se hoje é terça-feira, que dia será daqui a 3 dias?", opts:["Segunda","Quinta","Sexta","Domingo"], correct:2, exp:"Terça + 3 dias = Sexta-feira."},
+        {q:"Observe o padrão: 100, 90, 80, 70, ___", opts:["50","60","65","75"], correct:1, exp:"A sequência diminui 10 a cada passo: 70 − 10 = 60."},
+        {q:"Qual conjunto está em ordem crescente?", opts:["8, 3, 15, 1","20, 15, 10, 5","4, 9, 13, 21","30, 10, 40, 5"], correct:2, exp:"4, 9, 13, 21 aumenta a cada número."}
+      ]
+    },
+    {
+      id:1, title:"Adição e Subtração", subtitle:"Situações com dinheiro", icon:"±",
+      questions:[
+        {q:"Você tem R$50 e gasta R$18 na padaria. Quanto sobra?", opts:["R$22","R$32","R$38","R$42"], correct:1, exp:"50 − 18 = 32."},
+        {q:"245 + 138 = ?", opts:["373","383","363","393"], correct:1, exp:"245 + 138 = 383."},
+        {q:"500 − 275 = ?", opts:["215","225","235","245"], correct:1, exp:"500 − 275 = 225."},
+        {q:"Você recebeu R$1.200 de salário e pagou R$450 de aluguel. Quanto sobrou?", opts:["R$650","R$750","R$850","R$950"], correct:1, exp:"1200 − 450 = 750."},
+        {q:"Some os valores: R$35 + R$47 + R$18 = ?", opts:["R$90","R$95","R$100","R$110"], correct:2, exp:"35 + 47 + 18 = 100."},
+        {q:"A conta de luz veio R$180 e a de água R$65. Qual o total gasto?", opts:["R$235","R$245","R$255","R$265"], correct:1, exp:"180 + 65 = 245."}
+      ]
+    },
+    {
+      id:2, title:"Multiplicação e Divisão", subtitle:"Tabuada aplicada", icon:"×÷",
+      questions:[
+        {q:"Uma caixa tem 6 ovos. Quantos ovos há em 4 caixas?", opts:["20","22","24","26"], correct:2, exp:"6 × 4 = 24."},
+        {q:"R$120 divididos igualmente entre 4 pessoas: quanto cada uma recebe?", opts:["R$20","R$30","R$40","R$50"], correct:1, exp:"120 ÷ 4 = 30."},
+        {q:"8 × 7 = ?", opts:["54","56","58","64"], correct:1, exp:"8 × 7 = 56."},
+        {q:"Uma fábrica produz 15 peças por hora. Quantas peças em 6 horas?", opts:["80","85","90","95"], correct:2, exp:"15 × 6 = 90."},
+        {q:"144 ÷ 12 = ?", opts:["10","11","12","14"], correct:2, exp:"144 ÷ 12 = 12."},
+        {q:"Um ônibus tem 42 lugares. Se vierem 6 ônibus cheios, quantas pessoas no total?", opts:["240","246","252","258"], correct:2, exp:"42 × 6 = 252."}
+      ]
+    },
+    {
+      id:3, title:"Desafio Final", subtitle:"Problemas do dia a dia", icon:"★",
+      questions:[
+        {q:"Você vai ao mercado com R$100 e compra: arroz R$22, feijão R$15, óleo R$12, carne R$38. Quanto sobra?", opts:["R$11","R$13","R$15","R$17"], correct:1, exp:"22+15+12+38 = 87. 100 − 87 = 13."},
+        {q:"Um trabalhador ganha R$60 por dia. Trabalhando 22 dias no mês, quanto recebe?", opts:["R$1.200","R$1.320","R$1.340","R$1.400"], correct:1, exp:"60 × 22 = 1.320."},
+        {q:"Uma conta de R$156 será dividida entre 3 pessoas. Quanto cada uma paga?", opts:["R$42","R$48","R$50","R$52"], correct:3, exp:"156 ÷ 3 = 52."},
+        {q:"Você compra 3 camisetas de R$35 cada, com desconto de R$10 no total. Quanto paga?", opts:["R$85","R$95","R$105","R$115"], correct:1, exp:"3 × 35 = 105. 105 − 10 = 95."},
+        {q:"Uma caixa d'água tem 500 litros. A casa gasta 25 litros por hora. Em quantas horas ela esvazia?", opts:["15","18","20","25"], correct:2, exp:"500 ÷ 25 = 20."},
+        {q:"Seu salário é R$1.500. Você gasta R$600 com aluguel, R$300 com contas e R$250 com mercado. Quanto sobra?", opts:["R$300","R$350","R$400","R$450"], correct:1, exp:"600+300+250 = 1.150. 1500 − 1150 = 350."}
+      ]
+    }
+  ];
+
+  let state = {
+    phaseIndex:0, qIndex:0, phaseScore:0, totalScore:0,
+    unlocked:[true,false,false,false], done:[false,false,false,false],
+    wrongLog:[]
+  };
+
+  const $ = s => document.querySelector(s);
+  const screens = {
+    setup: $("#screen-setup"), map: $("#screen-map"), question: $("#screen-question"),
+    phaseEnd: $("#screen-phase-end"), final: $("#screen-final")
+  };
+  function show(name){
+    Object.values(screens).forEach(s=>s.classList.remove("active"));
+    screens[name].classList.add("active");
+  }
+
+  // ---- Timer ----
+  let timerSeconds = 90*60, timerHandle=null;
+  function tickTimer(){
+    timerSeconds--;
+    const m = Math.floor(timerSeconds/60), s = timerSeconds%60;
+    const el = $("#timer");
+    el.textContent = String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");
+    if(timerSeconds<=600) el.classList.add("warn");
+    if(timerSeconds<=0){clearInterval(timerHandle); el.textContent="00:00";}
+  }
+
+  $("#btnStart").addEventListener("click", ()=>{
+    if($("#timerToggle").checked){
+      timerHandle = setInterval(tickTimer,1000);
+    } else {
+      $("#timer").style.display="none";
+    }
+    const name = $("#playerName").value.trim();
+    $("#mapGreeting").textContent = name ? "Boa sorte, " + name + "!" : "Escolha uma fase para começar";
+    renderMap();
+    show("map");
+  });
+
+  function renderMap(){
+    const grid = $("#phaseGrid");
+    grid.innerHTML = "";
+    PHASES.forEach((p,i)=>{
+      const locked = !state.unlocked[i];
+      const done = state.done[i];
+      const div = document.createElement("div");
+      div.className = "phase-card" + (locked?" locked":"") + (done?" done":"");
+      div.innerHTML = `
+        <div class="phase-badge">${done?"✓":(locked?"🔒":p.icon)}</div>
+        <div class="phase-num">Fase ${i+1}</div>
+        <div class="phase-title">${p.title}</div>
+        <div class="phase-sub">${p.subtitle}</div>`;
+      if(!locked){
+        div.addEventListener("click", ()=>startPhase(i));
+      }
+      grid.appendChild(div);
+    });
+  }
+
+  function startPhase(i){
+    state.phaseIndex = i;
+    state.qIndex = 0;
+    state.phaseScore = 0;
+    renderQuestion();
+    show("question");
+  }
+
+  function renderQuestion(){
+    const phase = PHASES[state.phaseIndex];
+    const q = phase.questions[state.qIndex];
+    $("#qPhaseLabel").textContent = `Fase ${phase.id+1} · ${phase.title}`;
+    $("#qCounter").textContent = `Pergunta ${state.qIndex+1}/${phase.questions.length}`;
+    $("#qProgress").style.width = (state.qIndex/phase.questions.length*100)+"%";
+    $("#qText").textContent = q.q;
+    const optsEl = $("#qOptions");
+    optsEl.innerHTML = "";
+    q.opts.forEach((opt,idx)=>{
+      const btn = document.createElement("button");
+      btn.className = "opt";
+      btn.textContent = opt;
+      btn.addEventListener("click", ()=>selectAnswer(idx));
+      optsEl.appendChild(btn);
+    });
+    const fb = $("#qFeedback");
+    fb.className = "feedback";
+    fb.textContent = "";
+    $("#btnNext").disabled = true;
+  }
+
+  function selectAnswer(idx){
+    const phase = PHASES[state.phaseIndex];
+    const q = phase.questions[state.qIndex];
+    const buttons = document.querySelectorAll("#qOptions .opt");
+    buttons.forEach(b=>b.disabled = true);
+    const correct = idx === q.correct;
+    buttons[idx].classList.add(correct?"correct":"wrong");
+    if(!correct) buttons[q.correct].classList.add("correct");
+
+    const fb = $("#qFeedback");
+    fb.className = "feedback show " + (correct?"ok":"no");
+    fb.textContent = (correct?"Certo! ":"Não foi dessa vez. ") + q.exp;
+
+    if(correct){
+      state.phaseScore++;
+      state.totalScore++;
+    } else {
+      state.wrongLog.push({phase:phase.title, question:q.q, correct:q.opts[q.correct]});
+    }
+    $("#btnNext").disabled = false;
+  }
+
+  $("#btnNext").addEventListener("click", ()=>{
+    const phase = PHASES[state.phaseIndex];
+    state.qIndex++;
+    if(state.qIndex < phase.questions.length){
+      renderQuestion();
+    } else {
+      $("#qProgress").style.width = "100%";
+      state.done[state.phaseIndex] = true;
+      if(state.phaseIndex+1 < PHASES.length) state.unlocked[state.phaseIndex+1] = true;
+      $("#phaseScoreNum").textContent = state.phaseScore;
+      $("#phaseMsg").textContent = tierMessage(state.phaseScore,6);
+      $("#btnBackMap").textContent = state.done.every(Boolean) ? "Ver resultado final" : "Ver mapa de fases";
+      show("phaseEnd");
+    }
+  });
+
+  $("#btnBackMap").addEventListener("click", ()=>{
+    if(state.done.every(Boolean)){
+      finishGame();
+    } else {
+      renderMap();
+      show("map");
+    }
+  });
+
+  function tierMessage(score,total){
+    const pct = score/total;
+    if(pct===1) return "Excelente! Você acertou tudo.";
+    if(pct>=0.7) return "Muito bom! Poucos deslizes.";
+    if(pct>=0.4) return "Bom começo — vale revisar os erros com calma.";
+    return "Continue tentando, o importante é praticar.";
+  }
+
+  function finishGame(){
+    $("#finalScoreNum").textContent = state.totalScore;
+    $("#finalMsg").textContent = tierMessage(state.totalScore,24);
+    const list = $("#reviewList");
+    list.innerHTML = "";
+    if(state.wrongLog.length===0){
+      const d = document.createElement("div");
+      d.className = "review-item";
+      d.innerHTML = "<b>Nenhum erro registrado — parabéns!</b>";
+      list.appendChild(d);
+    } else {
+      state.wrongLog.forEach(w=>{
+        const d = document.createElement("div");
+        d.className = "review-item";
+        d.innerHTML = `<b>${w.phase}:</b> ${w.question} — resposta certa: <b>${w.correct}</b>`;
+        list.appendChild(d);
+      });
+    }
+    show("final");
+  }
+
+  $("#btnRestart").addEventListener("click", ()=>{
+    state = {phaseIndex:0, qIndex:0, phaseScore:0, totalScore:0,
+      unlocked:[true,false,false,false], done:[false,false,false,false], wrongLog:[]};
+    renderMap();
+    show("map");
+  });
+
+  // Guia modal
+  $("#btnGuia").addEventListener("click", ()=>$("#guiaModal").classList.add("show"));
+  $("#btnCloseGuia").addEventListener("click", ()=>$("#guiaModal").classList.remove("show"));
+  $("#guiaModal").addEventListener("click", (e)=>{ if(e.target.id==="guiaModal") $("#guiaModal").classList.remove("show"); });
+})();
+</script>
+</body>
+</html>
